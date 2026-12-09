@@ -201,6 +201,8 @@ model Gasto {
   importe          Float    @default(0) // total pagado
   estado           String   @default("PENDIENTE") // PAGADO | PENDIENTE
   fechaPago        DateTime?
+  anoContable      Int? // año en el que se cuenta el gasto (puede diferir de fecha si se sube tarde)
+  trimestreContable Int? // trimestre en el que se cuenta el gasto (1-4); si la factura es de un trimestre ya cerrado, se cuenta en el trimestre en curso para no perderla
   archivo          String? // justificante en la carpeta de cuentas
   notas            String? // ej. aviso si falló la subida del justificante a Drive
   lineasJson       String? // desglose por tipo de IVA: [{base, pctIva}], cuando una factura mezcla varios tipos

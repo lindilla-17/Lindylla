@@ -32,10 +32,18 @@ export default async function GastosPage({
   const todos = await prisma.gasto.findMany({ orderBy: { fecha: "desc" } });
   const pendientesFoto = todos.filter((g) => !g.archivo);
 
+  // El año/trimestre "contable" (anoContable/trimestreContable) es el que
+  // manda para agrupar: si una factura se sube tarde, de un trimestre ya
+  // cerrado, se cuenta en el trimestre en curso para no perderla en ninguna
+  // declaración ya presentada. Los gastos antiguos (antes de este campo) usan
+  // su propia fecha como contable.
+  const anoDe = (g: (typeof todos)[number]) => g.anoContable ?? g.fecha.getFullYear();
+  const trimestreDe = (g: (typeof todos)[number]) => g.trimestreContable ?? trimestreDeFecha(g.fecha);
+
   // Años disponibles y año/trimestre seleccionados. Vista principal:
   // trimestre actual por defecto. "Pendientes de foto" ignora el periodo:
   // busca en todos los años a la vez, para encontrar justificantes sueltos.
-  const anos = [...new Set(todos.map((g) => g.fecha.getFullYear()))].sort((a, b) => b - a);
+  const anos = [...new Set(todos.map(anoDe))].sort((a, b) => b - a);
   const hoy = new Date();
   const sinFiltros = !params.ano && !params.trimestre;
   const anoActualTieneDatos = anos.includes(hoy.getFullYear());
@@ -55,7 +63,7 @@ export default async function GastosPage({
 
   const gastos = soloPendientesFoto
     ? pendientesFoto
-    : todos.filter((g) => g.fecha.getFullYear() === anoSel && (trimestreSel === null || trimestreDeFecha(g.fecha) === trimestreSel));
+    : todos.filter((g) => anoDe(g) === anoSel && (trimestreSel === null || trimestreDe(g) === trimestreSel));
 
   const neto = gastos.reduce((s, g) => s + g.neto, 0);
   const iva = gastos.reduce((s, g) => s + g.iva, 0);
@@ -108,6 +116,11 @@ export default async function GastosPage({
                       <div className="muted text-[12px]">{fecha(g.fecha)} · {g.categoria}{g.tipo === "MIOS" && " · mío"}</div>
                       <div className="font-semibold text-[15px] truncate">{g.proveedor ?? g.concepto}</div>
                       {g.proveedor && <div className="muted text-[13px] truncate">{g.concepto}</div>}
+                      {trimestreDe(g) !== trimestreDeFecha(g.fecha) && (
+                        <div className="text-[11px] text-[var(--tone-amber)] mt-0.5">
+                          ⓘ Contabilizado en el {trimestreDe(g)}º trimestre (factura de trimestre ya cerrado)
+                        </div>
+                      )}
                     </div>
                     <Badge variant={g.estado === "PAGADO" ? "green" : "amber"}>
                       {g.estado === "PAGADO" ? "Pagado" : "Pendiente"}
@@ -172,7 +185,14 @@ export default async function GastosPage({
                         {g.categoria}
                         {g.tipo === "MIOS" && <span className="ml-1 text-[11px] muted-2">· mío</span>}
                       </td>
-                      <td className="muted whitespace-nowrap">{fecha(g.fecha)}</td>
+                      <td className="muted whitespace-nowrap">
+                        {fecha(g.fecha)}
+                        {trimestreDe(g) !== trimestreDeFecha(g.fecha) && (
+                          <div className="text-[10px] text-[var(--tone-amber)]" title="Factura de un trimestre ya cerrado: se cuenta en el trimestre en curso">
+                            ⓘ {trimestreDe(g)}º trim.
+                          </div>
+                        )}
+                      </td>
                       <td className="text-right whitespace-nowrap">{euroExacto(g.neto)}</td>
                       <td className="text-right whitespace-nowrap muted" title={desgloseIva(g.lineasJson)}>
                         {euroExacto(g.iva)}

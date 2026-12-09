@@ -3,6 +3,20 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { subirGastoLindillaADrive } from "@/lib/googleDrive";
+import { trimestreDeFecha } from "@/lib/fechas";
+
+// Si la factura es de un trimestre ya cerrado (anterior al actual), se
+// contabiliza en el trimestre en curso en vez de en el suyo propio, para que
+// no se quede fuera de ninguna declaración ya presentada a la gestoría.
+function trimestreContableDe(fecha: Date): { ano: number; trimestre: number } {
+  const hoy = new Date();
+  const anoFactura = fecha.getFullYear();
+  const trimFactura = trimestreDeFecha(fecha);
+  const anoHoy = hoy.getFullYear();
+  const trimHoy = trimestreDeFecha(hoy);
+  const esAnterior = anoFactura < anoHoy || (anoFactura === anoHoy && trimFactura < trimHoy);
+  return esAnterior ? { ano: anoHoy, trimestre: trimHoy } : { ano: anoFactura, trimestre: trimFactura };
+}
 
 // Alterna el estado de pago de un gasto (Pagado <-> Pendiente).
 export async function toggleGastoPagado(id: string) {
@@ -91,6 +105,7 @@ export async function crearGasto(formData: FormData): Promise<{ ok: true; id: st
 
   const fecha = new Date(fechaStr);
   const { neto, iva, importe } = calcularTotales(lineas);
+  const { ano: anoContable, trimestre: trimestreContable } = trimestreContableDe(fecha);
 
   const gasto = await prisma.gasto.create({
     data: {
@@ -104,6 +119,8 @@ export async function crearGasto(formData: FormData): Promise<{ ok: true; id: st
       importe,
       estado: "PAGADO",
       fechaPago: fecha,
+      anoContable,
+      trimestreContable,
       lineasJson: lineas.length > 1 ? JSON.stringify(lineas) : null,
     },
   });
