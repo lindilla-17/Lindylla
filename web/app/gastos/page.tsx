@@ -117,7 +117,7 @@ export default async function GastosPage({
                       <div className="font-semibold text-[15px] truncate">{g.proveedor ?? g.concepto}</div>
                       {g.proveedor && <div className="muted text-[13px] truncate">{g.concepto}</div>}
                       {trimestreDe(g) !== trimestreDeFecha(g.fecha) && (
-                        <div className="text-[11px] text-[var(--tone-amber)] mt-0.5">
+                        <div className="text-[11px] text-[var(--tone-indigo)] mt-0.5">
                           ⓘ Contabilizado en el {trimestreDe(g)}º trimestre (factura de trimestre ya cerrado)
                         </div>
                       )}
@@ -188,7 +188,7 @@ export default async function GastosPage({
                       <td className="muted whitespace-nowrap">
                         {fecha(g.fecha)}
                         {trimestreDe(g) !== trimestreDeFecha(g.fecha) && (
-                          <div className="text-[10px] text-[var(--tone-amber)]" title="Factura de un trimestre ya cerrado: se cuenta en el trimestre en curso">
+                          <div className="text-[10px] text-[var(--tone-indigo)]" title="Factura de un trimestre ya cerrado: se cuenta en el trimestre en curso">
                             ⓘ {trimestreDe(g)}º trim.
                           </div>
                         )}
