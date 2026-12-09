@@ -102,7 +102,8 @@ export async function crearGasto(formData: FormData): Promise<{ ok: true; id: st
       neto,
       iva,
       importe,
-      estado: "PENDIENTE",
+      estado: "PAGADO",
+      fechaPago: fecha,
       lineasJson: lineas.length > 1 ? JSON.stringify(lineas) : null,
     },
   });
